@@ -1,0 +1,682 @@
+{
+  "project": "P42 Databricks-Style Data Quality Monitoring Pack",
+  "company_sample": "Swat Valley Traders, Mingora (fictional)",
+  "period": {
+    "start": "2026-08-31",
+    "end": "2026-10-11",
+    "days": 42
+  },
+  "rows": {
+    "bronze": 6365,
+    "silver": 6130,
+    "quarantined": 235,
+    "gold_daily_sales_rows": 168
+  },
+  "gold": {
+    "orders": 6130,
+    "units": 14284,
+    "revenue_pkr": 14115840.51,
+    "cost_pkr": 10711157.65,
+    "gross_profit_pkr": 3404682.86,
+    "margin_pct": 24.12
+  },
+  "dq": {
+    "rules": 12,
+    "rule_results": 504,
+    "avg_score": 98.97,
+    "worst_day": "2026-10-06",
+    "worst_score": 91.73,
+    "best_score": 100.0,
+    "days_sla_met": 38,
+    "days_at_risk": 4,
+    "days_breached": 0,
+    "perfect_days": 28,
+    "rule_fails": 13,
+    "rule_warns": 1,
+    "drift_alerts": [
+      {
+        "date": "2026-09-15",
+        "score": 92.24,
+        "trailing_7d_avg": 99.7,
+        "drop": 7.46
+      },
+      {
+        "date": "2026-09-22",
+        "score": 93.57,
+        "trailing_7d_avg": 98.79,
+        "drop": 5.22
+      },
+      {
+        "date": "2026-09-29",
+        "score": 95.71,
+        "trailing_7d_avg": 99.08,
+        "drop": 3.37
+      },
+      {
+        "date": "2026-10-03",
+        "score": 92.0,
+        "trailing_7d_avg": 99.39,
+        "drop": 7.39
+      },
+      {
+        "date": "2026-10-06",
+        "score": 91.73,
+        "trailing_7d_avg": 98.24,
+        "drop": 6.51
+      }
+    ],
+    "rule_averages": {
+      "DQ01": {
+        "rule_name": "Customer ID completeness",
+        "weight": 12.0,
+        "avg_pass_rate": 99.23,
+        "min_pass_rate": 80.2,
+        "fails": 2,
+        "warns": 0
+      },
+      "DQ02": {
+        "rule_name": "Product ID completeness",
+        "weight": 8.0,
+        "avg_pass_rate": 99.83,
+        "min_pass_rate": 93.01,
+        "fails": 1,
+        "warns": 0
+      },
+      "DQ03": {
+        "rule_name": "Order ID uniqueness",
+        "weight": 12.0,
+        "avg_pass_rate": 98.6,
+        "min_pass_rate": 70.3,
+        "fails": 2,
+        "warns": 0
+      },
+      "DQ04": {
+        "rule_name": "Amount validity",
+        "weight": 12.0,
+        "avg_pass_rate": 99.23,
+        "min_pass_rate": 67.86,
+        "fails": 1,
+        "warns": 0
+      },
+      "DQ05": {
+        "rule_name": "Revenue calculation consistency",
+        "weight": 8.0,
+        "avg_pass_rate": 99.23,
+        "min_pass_rate": 67.86,
+        "fails": 1,
+        "warns": 0
+      },
+      "DQ06": {
+        "rule_name": "Customer referential integrity",
+        "weight": 10.0,
+        "avg_pass_rate": 99.43,
+        "min_pass_rate": 76.19,
+        "fails": 1,
+        "warns": 0
+      },
+      "DQ07": {
+        "rule_name": "Product referential integrity",
+        "weight": 8.0,
+        "avg_pass_rate": 99.43,
+        "min_pass_rate": 76.19,
+        "fails": 1,
+        "warns": 0
+      },
+      "DQ08": {
+        "rule_name": "Channel / payment validity",
+        "weight": 6.0,
+        "avg_pass_rate": 99.02,
+        "min_pass_rate": 58.9,
+        "fails": 1,
+        "warns": 0
+      },
+      "DQ09": {
+        "rule_name": "Business-date validity",
+        "weight": 6.0,
+        "avg_pass_rate": 99.67,
+        "min_pass_rate": 86.3,
+        "fails": 1,
+        "warns": 0
+      },
+      "DQ10": {
+        "rule_name": "Load freshness",
+        "weight": 8.0,
+        "avg_pass_rate": 97.62,
+        "min_pass_rate": 0.0,
+        "fails": 1,
+        "warns": 0
+      },
+      "DQ11": {
+        "rule_name": "Volume drift",
+        "weight": 6.0,
+        "avg_pass_rate": 96.17,
+        "min_pass_rate": 29.22,
+        "fails": 1,
+        "warns": 1
+      },
+      "DQ12": {
+        "rule_name": "Gold reconciliation",
+        "weight": 4.0,
+        "avg_pass_rate": 100.0,
+        "min_pass_rate": 100.0,
+        "fails": 0,
+        "warns": 0
+      }
+    }
+  },
+  "incidents": {
+    "total": 13,
+    "resolved": 11,
+    "open": 2,
+    "critical": 7,
+    "high": 5,
+    "medium": 1,
+    "mttr_hours_resolved": 5.64
+  },
+  "scorecard": [
+    {
+      "date": "2026-08-31",
+      "bronze_rows": 134,
+      "silver_rows": 134,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 313226.78
+    },
+    {
+      "date": "2026-09-01",
+      "bronze_rows": 139,
+      "silver_rows": 139,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 336279.24
+    },
+    {
+      "date": "2026-09-02",
+      "bronze_rows": 144,
+      "silver_rows": 144,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 267144.71
+    },
+    {
+      "date": "2026-09-03",
+      "bronze_rows": 138,
+      "silver_rows": 138,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 330438.25
+    },
+    {
+      "date": "2026-09-04",
+      "bronze_rows": 136,
+      "silver_rows": 136,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 289764.04
+    },
+    {
+      "date": "2026-09-05",
+      "bronze_rows": 162,
+      "silver_rows": 162,
+      "quarantined_rows": 0,
+      "dq_score": 99.11,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 409072.64
+    },
+    {
+      "date": "2026-09-06",
+      "bronze_rows": 160,
+      "silver_rows": 160,
+      "quarantined_rows": 0,
+      "dq_score": 99.34,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 341159.11
+    },
+    {
+      "date": "2026-09-07",
+      "bronze_rows": 152,
+      "silver_rows": 152,
+      "quarantined_rows": 0,
+      "dq_score": 99.59,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 404029.51
+    },
+    {
+      "date": "2026-09-08",
+      "bronze_rows": 143,
+      "silver_rows": 133,
+      "quarantined_rows": 10,
+      "dq_score": 97.93,
+      "rules_pass": 10,
+      "rules_warn": 0,
+      "rules_fail": 2,
+      "sla_status": "met",
+      "gold_revenue_pkr": 297362.61
+    },
+    {
+      "date": "2026-09-09",
+      "bronze_rows": 145,
+      "silver_rows": 145,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 307904.75
+    },
+    {
+      "date": "2026-09-10",
+      "bronze_rows": 151,
+      "silver_rows": 151,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 328006.93
+    },
+    {
+      "date": "2026-09-11",
+      "bronze_rows": 129,
+      "silver_rows": 129,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 280100.49
+    },
+    {
+      "date": "2026-09-12",
+      "bronze_rows": 172,
+      "silver_rows": 172,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 396270.24
+    },
+    {
+      "date": "2026-09-13",
+      "bronze_rows": 147,
+      "silver_rows": 147,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 379421.93
+    },
+    {
+      "date": "2026-09-14",
+      "bronze_rows": 147,
+      "silver_rows": 147,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 281774.21
+    },
+    {
+      "date": "2026-09-15",
+      "bronze_rows": 205,
+      "silver_rows": 145,
+      "quarantined_rows": 60,
+      "dq_score": 92.24,
+      "rules_pass": 10,
+      "rules_warn": 0,
+      "rules_fail": 2,
+      "sla_status": "at risk",
+      "gold_revenue_pkr": 309891.66
+    },
+    {
+      "date": "2026-09-16",
+      "bronze_rows": 149,
+      "silver_rows": 149,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 313181.64
+    },
+    {
+      "date": "2026-09-17",
+      "bronze_rows": 147,
+      "silver_rows": 147,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 393358.73
+    },
+    {
+      "date": "2026-09-18",
+      "bronze_rows": 148,
+      "silver_rows": 148,
+      "quarantined_rows": 0,
+      "dq_score": 99.8,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 363540.8
+    },
+    {
+      "date": "2026-09-19",
+      "bronze_rows": 188,
+      "silver_rows": 188,
+      "quarantined_rows": 0,
+      "dq_score": 99.69,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 474221.39
+    },
+    {
+      "date": "2026-09-20",
+      "bronze_rows": 171,
+      "silver_rows": 171,
+      "quarantined_rows": 0,
+      "dq_score": 99.83,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 397953.8
+    },
+    {
+      "date": "2026-09-21",
+      "bronze_rows": 139,
+      "silver_rows": 139,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 324043.23
+    },
+    {
+      "date": "2026-09-22",
+      "bronze_rows": 140,
+      "silver_rows": 95,
+      "quarantined_rows": 45,
+      "dq_score": 93.57,
+      "rules_pass": 10,
+      "rules_warn": 0,
+      "rules_fail": 2,
+      "sla_status": "at risk",
+      "gold_revenue_pkr": 208360.95
+    },
+    {
+      "date": "2026-09-23",
+      "bronze_rows": 131,
+      "silver_rows": 131,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 298351.38
+    },
+    {
+      "date": "2026-09-24",
+      "bronze_rows": 147,
+      "silver_rows": 147,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 327026.01
+    },
+    {
+      "date": "2026-09-25",
+      "bronze_rows": 141,
+      "silver_rows": 141,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 283457.46
+    },
+    {
+      "date": "2026-09-26",
+      "bronze_rows": 168,
+      "silver_rows": 168,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 365346.65
+    },
+    {
+      "date": "2026-09-27",
+      "bronze_rows": 161,
+      "silver_rows": 161,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 370938.86
+    },
+    {
+      "date": "2026-09-28",
+      "bronze_rows": 152,
+      "silver_rows": 152,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 365358.53
+    },
+    {
+      "date": "2026-09-29",
+      "bronze_rows": 147,
+      "silver_rows": 77,
+      "quarantined_rows": 70,
+      "dq_score": 95.71,
+      "rules_pass": 10,
+      "rules_warn": 0,
+      "rules_fail": 2,
+      "sla_status": "met",
+      "gold_revenue_pkr": 170530.13
+    },
+    {
+      "date": "2026-09-30",
+      "bronze_rows": 136,
+      "silver_rows": 136,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 309224.85
+    },
+    {
+      "date": "2026-10-01",
+      "bronze_rows": 155,
+      "silver_rows": 155,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 356795.0
+    },
+    {
+      "date": "2026-10-02",
+      "bronze_rows": 149,
+      "silver_rows": 149,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 302417.81
+    },
+    {
+      "date": "2026-10-03",
+      "bronze_rows": 174,
+      "silver_rows": 174,
+      "quarantined_rows": 0,
+      "dq_score": 92.0,
+      "rules_pass": 11,
+      "rules_warn": 0,
+      "rules_fail": 1,
+      "sla_status": "at risk",
+      "gold_revenue_pkr": 418950.63
+    },
+    {
+      "date": "2026-10-04",
+      "bronze_rows": 157,
+      "silver_rows": 157,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 367033.55
+    },
+    {
+      "date": "2026-10-05",
+      "bronze_rows": 154,
+      "silver_rows": 154,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 356848.7
+    },
+    {
+      "date": "2026-10-06",
+      "bronze_rows": 101,
+      "silver_rows": 71,
+      "quarantined_rows": 30,
+      "dq_score": 91.73,
+      "rules_pass": 9,
+      "rules_warn": 1,
+      "rules_fail": 2,
+      "sla_status": "at risk",
+      "gold_revenue_pkr": 157081.5
+    },
+    {
+      "date": "2026-10-07",
+      "bronze_rows": 141,
+      "silver_rows": 141,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 326009.56
+    },
+    {
+      "date": "2026-10-08",
+      "bronze_rows": 156,
+      "silver_rows": 156,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 387770.25
+    },
+    {
+      "date": "2026-10-09",
+      "bronze_rows": 146,
+      "silver_rows": 126,
+      "quarantined_rows": 20,
+      "dq_score": 96.71,
+      "rules_pass": 10,
+      "rules_warn": 0,
+      "rules_fail": 2,
+      "sla_status": "met",
+      "gold_revenue_pkr": 331703.2
+    },
+    {
+      "date": "2026-10-10",
+      "bronze_rows": 181,
+      "silver_rows": 181,
+      "quarantined_rows": 0,
+      "dq_score": 100.0,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 424504.03
+    },
+    {
+      "date": "2026-10-11",
+      "bronze_rows": 182,
+      "silver_rows": 182,
+      "quarantined_rows": 0,
+      "dq_score": 99.55,
+      "rules_pass": 12,
+      "rules_warn": 0,
+      "rules_fail": 0,
+      "sla_status": "met",
+      "gold_revenue_pkr": 449984.77
+    }
+  ]
+}

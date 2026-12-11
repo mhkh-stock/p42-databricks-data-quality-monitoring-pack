@@ -1,0 +1,14 @@
+incident_id,business_date,rule_id,severity,status,detected_at,sla_due_at,resolved_at,owner,detail
+INC-001,2026-09-08,DQ01,high,resolved,2026-09-09 07:00,2026-09-09 15:00,2026-09-09 13:00,Data Engineering,Customer ID completeness failed at 87.41% (fail below 95%): 18 rows missing customer_id
+INC-002,2026-09-08,DQ02,medium,resolved,2026-09-09 07:00,2026-09-10 07:00,2026-09-10 03:00,Analytics,Product ID completeness failed at 93.01% (fail below 95%): 10 rows missing product_id
+INC-003,2026-09-15,DQ03,critical,resolved,2026-09-16 07:00,2026-09-16 11:00,2026-09-16 10:00,Data Engineering,Order ID uniqueness failed at 70.73% (fail below 95%): 60 duplicate order rows
+INC-004,2026-09-15,DQ11,critical,resolved,2026-09-16 07:00,2026-09-16 11:00,2026-09-16 10:00,Analytics,Volume drift failed at 29.22% (fail below 40%): volume 205 vs same-weekday median 141.0 (45.4% drift)
+INC-005,2026-09-22,DQ04,critical,resolved,2026-09-23 07:00,2026-09-23 11:00,2026-09-23 10:00,Data Engineering,Amount validity failed at 67.86% (fail below 95%): rows with possible qty/price/revenue/cost
+INC-006,2026-09-22,DQ05,critical,resolved,2026-09-23 07:00,2026-09-23 11:00,2026-09-23 10:00,Analytics,Revenue calculation consistency failed at 67.86% (fail below 95%): rows where revenue = qty x unit_price (PKR 1 tol.)
+INC-007,2026-09-29,DQ06,high,resolved,2026-09-30 07:00,2026-09-30 15:00,2026-09-30 13:00,Data Engineering,Customer referential integrity failed at 76.19% (fail below 95%): customer_ids found in dim_customer
+INC-008,2026-09-29,DQ07,high,resolved,2026-09-30 07:00,2026-09-30 15:00,2026-09-30 13:00,Analytics,Product referential integrity failed at 76.19% (fail below 95%): product_ids found in dim_product
+INC-009,2026-10-03,DQ10,critical,resolved,2026-10-04 07:00,2026-10-04 11:00,2026-10-04 10:00,Data Engineering,Load freshness failed at 0.00% (fail below 85%): rows loaded within 6 hours of the order
+INC-010,2026-10-06,DQ01,high,resolved,2026-10-07 07:00,2026-10-07 15:00,2026-10-07 13:00,Analytics,Customer ID completeness failed at 80.20% (fail below 95%): 20 rows missing customer_id
+INC-011,2026-10-06,DQ03,critical,resolved,2026-10-07 07:00,2026-10-07 11:00,2026-10-07 10:00,Data Engineering,Order ID uniqueness failed at 70.30% (fail below 95%): 30 duplicate order rows
+INC-012,2026-10-09,DQ08,critical,investigating,2026-10-10 07:00,2026-10-10 11:00,,Analytics,Channel / payment validity failed at 58.90% (fail below 95%): rows with allowed channel and payment codes
+INC-013,2026-10-09,DQ09,high,investigating,2026-10-10 07:00,2026-10-10 15:00,,Data Engineering,Business-date validity failed at 86.30% (fail below 95%): rows in the correct day partition

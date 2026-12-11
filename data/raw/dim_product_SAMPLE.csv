@@ -1,0 +1,41 @@
+product_id,product_name,category,base_price_pkr
+P01,Grocery item 01,Grocery,180.0
+P02,Grocery item 02,Grocery,315.56
+P03,Grocery item 03,Grocery,451.11
+P04,Grocery item 04,Grocery,586.67
+P05,Grocery item 05,Grocery,722.22
+P06,Grocery item 06,Grocery,857.78
+P07,Grocery item 07,Grocery,993.33
+P08,Grocery item 08,Grocery,1128.89
+P09,Grocery item 09,Grocery,1264.44
+P10,Grocery item 10,Grocery,1400.0
+P11,Beverages item 01,Beverages,90.0
+P12,Beverages item 02,Beverages,152.22
+P13,Beverages item 03,Beverages,214.44
+P14,Beverages item 04,Beverages,276.67
+P15,Beverages item 05,Beverages,338.89
+P16,Beverages item 06,Beverages,401.11
+P17,Beverages item 07,Beverages,463.33
+P18,Beverages item 08,Beverages,525.56
+P19,Beverages item 09,Beverages,587.78
+P20,Beverages item 10,Beverages,650.0
+P21,Personal Care item 01,Personal Care,250.0
+P22,Personal Care item 02,Personal Care,422.22
+P23,Personal Care item 03,Personal Care,594.44
+P24,Personal Care item 04,Personal Care,766.67
+P25,Personal Care item 05,Personal Care,938.89
+P26,Personal Care item 06,Personal Care,1111.11
+P27,Personal Care item 07,Personal Care,1283.33
+P28,Personal Care item 08,Personal Care,1455.56
+P29,Personal Care item 09,Personal Care,1627.78
+P30,Personal Care item 10,Personal Care,1800.0
+P31,Household item 01,Household,350.0
+P32,Household item 02,Household,666.67
+P33,Household item 03,Household,983.33
+P34,Household item 04,Household,1300.0
+P35,Household item 05,Household,1616.67
+P36,Household item 06,Household,1933.33
+P37,Household item 07,Household,2250.0
+P38,Household item 08,Household,2566.67
+P39,Household item 09,Household,2883.33
+P40,Household item 10,Household,3200.0

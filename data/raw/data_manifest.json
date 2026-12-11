@@ -1,0 +1,47 @@
+{
+  "project": "P42 Databricks-Style Data Quality Monitoring Pack",
+  "company_sample": "Swat Valley Traders, Mingora (fictional)",
+  "seed": 42,
+  "period": {
+    "start": "2026-08-31",
+    "end": "2026-10-11",
+    "days": 42
+  },
+  "counts": {
+    "bronze_rows": 6365,
+    "customers": 200,
+    "products": 40,
+    "clean_rows_before_defects": 6275
+  },
+  "planted_defects": [
+    {
+      "date": "2026-09-08",
+      "problem": "18 rows missing customer_id, 10 rows missing product_id"
+    },
+    {
+      "date": "2026-09-15",
+      "problem": "60 duplicate order rows appended (same order_id)"
+    },
+    {
+      "date": "2026-09-22",
+      "problem": "45 rows with impossible revenue (<= 0)"
+    },
+    {
+      "date": "2026-09-29",
+      "problem": "35 orphan customer_ids + 35 orphan product_ids"
+    },
+    {
+      "date": "2026-10-03",
+      "problem": "whole day loaded 30 hours late (freshness breach)"
+    },
+    {
+      "date": "2026-10-06",
+      "problem": "partial load (45% volume) + 20 missing customer_id + 30 duplicate rows -- the worst day"
+    },
+    {
+      "date": "2026-10-09",
+      "problem": "30 invalid channel codes + 30 invalid payment codes + 20 rows with order_date != business_date"
+    }
+  ],
+  "note": "SAMPLE data generated with a fixed seed. Defects were planted on purpose so the DQ rules, score dips, drift alerts and incidents can be proven. Generation settings are not measured results; measured results are computed by src/analysis.py."
+}
