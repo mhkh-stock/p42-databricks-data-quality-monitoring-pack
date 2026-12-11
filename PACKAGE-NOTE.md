@@ -28,7 +28,7 @@ delivery on synthetic data — a fictional shop in Mingora, 42 days
 Databricks-STYLE design on SQLite, not a real Databricks deployment
 (no Delta Lake, no Unity Catalog). The skill and the method are
 real, the business is not. Defects were planted on 7 days so the
-monitor could be proven: average DQ score 98.97, worst day
+monitor could be proven: average DQ score 98.95, worst day
 2026-10-06 at 91.73 (partial load + missing IDs + duplicates), SLA
 met 38 days / at risk 4 / breached 0, 13 rule failures → 13
 incidents (11 resolved inside SLA, 2 investigating), 5 drift

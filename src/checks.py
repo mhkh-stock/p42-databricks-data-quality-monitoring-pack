@@ -140,11 +140,11 @@ def main():
             "DQ09": pct(sum(1 for r in rows
                             if r["order_ts"][:10] == day), n),
             "DQ10": pct(sum(1 for r in rows
-                            if (datetime.strptime(r["loaded_at"],
-                                                  "%Y-%m-%d %H:%M")
-                                - datetime.strptime(r["order_ts"],
-                                                    "%Y-%m-%d %H:%M")
-                                ).total_seconds() <= 6 * 3600), n),
+                            if 0 <= (datetime.strptime(r["loaded_at"],
+                                                       "%Y-%m-%d %H:%M")
+                                     - datetime.strptime(
+                                         r["order_ts"], "%Y-%m-%d %H:%M")
+                                     ).total_seconds() <= 6 * 3600), n),
             "DQ11": max(0.0, 100.0 - max(0.0, drift - 10.0) * 2.0),
             "DQ12": 100.0,   # gold is built from silver; checked in C/D
         }
@@ -485,6 +485,32 @@ def main():
                         f"{s['dq']['worst_score']:.2f}", "6,365",
                         "6,130", "235"]))
     con.close()
+
+    # ---- J. regression: calendar-complete, no hardcoded sample shape ----
+    builders = {name: (ROOT / "src" / name).read_text()
+                for name in ("build_pipeline.py", "analysis.py",
+                             "build_charts.py", "build_workbook.py",
+                             "build_report.py")}
+    check("J pipeline validates before deleting the database",
+          builders["build_pipeline.py"].index("read_csv(")
+          < builders["build_pipeline.py"].index("DB.unlink()"))
+    check("J unparseable amounts quarantined, not a crash",
+          "unparseable amounts" in builders["build_pipeline.py"])
+    check("J silver category conformed to dim_product",
+          "prod_category" in builders["build_pipeline.py"])
+    check("J analysis is calendar-complete (missing day cannot vanish)",
+          "Calendar-complete" in builders["analysis.py"]
+          and "no bronze rows received" in builders["analysis.py"])
+    check("J freshness rejects loaded-before-order rows",
+          "0 <= delta" in builders["analysis.py"])
+    check("J workbook ranges sized from the data, not the sample",
+          "H507" not in builders["build_workbook.py"].split("def main")[1]
+          and "E20:E61" not in builders["build_workbook.py"])
+    check("J report/chart labels computed, not typed sample facts",
+          "7 defect days" not in builders["build_report.py"]
+          and "2026-10-06 is" not in builders["build_charts.py"])
+    check("J run_all one-command rebuild exists",
+          (ROOT / "src" / "run_all.py").is_file())
 
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:

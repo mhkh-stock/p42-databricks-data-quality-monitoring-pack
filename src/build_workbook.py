@@ -21,6 +21,7 @@ Output: outputs/dq_workbook_SAMPLE.xlsx
 """
 import json
 import sqlite3
+import sys
 from datetime import date, datetime
 from pathlib import Path
 
@@ -55,6 +56,12 @@ def dt(text):
 
 
 def main():
+    for path, step in ((SUMMARY, "src/analysis.py"),
+                       (DB, "src/build_pipeline.py + src/analysis.py")):
+        if not path.is_file():
+            print(f"FAIL: missing {path} - run {step} first",
+                  file=sys.stderr)
+            raise SystemExit(1)
     s = json.loads(SUMMARY.read_text())
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
@@ -70,6 +77,12 @@ def main():
         "SELECT * FROM gold_daily_sales ORDER BY business_date, category")]
     con.close()
     rule_by_id = {r["rule_id"]: r for r in rules}
+    n_days = len(card)
+    sc_last = 19 + n_days          # scorecard table rows 20..sc_last
+    rr_last = 3 + len(results)     # rule results rows 4..rr_last
+    inc_last = 3 + max(len(incidents), 1)
+    rc_last = 3 + len(rules)
+    n_cats = len({g["category"] for g in gold})
 
     wb = Workbook()
 
@@ -79,45 +92,45 @@ def main():
     sc["A1"] = ("P42 - Databricks-Style Data Quality Monitoring Pack "
                 "(SAMPLE)")
     sc["A1"].font = TITLE_FONT
-    sc["A2"] = ("Swat Valley Traders, Mingora (fictional) - 42 days, "
-                "31 Aug - 11 Oct 2026. Bronze/silver/gold warehouse in "
+    sc["A2"] = (f"Swat Valley Traders, Mingora (fictional) - {n_days} days, "
+                f"{s['period']['start']} to {s['period']['end']}. Bronze/silver/gold warehouse in "
                 "SQLite (Databricks-style design, no real Databricks "
-                "workspace). 12 weighted DQ rules scored daily; SLA: "
+                f"workspace). {len(rules)} weighted DQ rules scored daily; SLA: "
                 "score >= 95 met, 90-94.99 at risk, < 90 breached.")
     sc["A2"].alignment = Alignment(wrap_text=True, vertical="top")
     sc.merge_cells("A2:J3")
     header(sc, 4, ["Headline", "Value", "Unit / note"])
     kpis = [
-        ("Average DQ score (42 days)", "=AVERAGE(E20:E61)", '0.00',
+        (f"Average DQ score ({n_days} days)", f"=AVERAGE(E20:E{sc_last})", '0.00',
          "weighted score, 0-100"),
         ("Worst day DQ score",
-         "=_xlfn.MINIFS(E20:E61,E20:E61,\">0\")", '0.00',
-         "lowest of the 42 days (2026-10-06)"),
+         f"=_xlfn.MINIFS(E20:E{sc_last},E20:E{sc_last},\">0\")", '0.00',
+         f"lowest of the {n_days} days ({s['dq']['worst_day']})"),
         ("Best day DQ score",
-         "=_xlfn.MAXIFS(E20:E61,E20:E61,\">0\")", '0.00',
-         "highest of the 42 days"),
+         f"=_xlfn.MAXIFS(E20:E{sc_last},E20:E{sc_last},\">0\")", '0.00',
+         f"highest of the {n_days} days"),
         ("Days SLA met (score >= 95)",
-         "=COUNTIF(I20:I61,\"met\")", '0', "of 42 days"),
+         f"=COUNTIF(I20:I{sc_last},\"met\")", '0', f"of {n_days} days"),
         ("Days at risk (90-94.99)",
-         "=COUNTIF(I20:I61,\"at risk\")", '0', "of 42 days"),
+         f"=COUNTIF(I20:I{sc_last},\"at risk\")", '0', f"of {n_days} days"),
         ("Days breached (score < 90)",
-         "=COUNTIF(I20:I61,\"breached\")", '0', "of 42 days"),
-        ("Rule failures (504 results)",
-         "=COUNTIF('Rule Results'!H4:H507,\"fail\")", '0',
+         f"=COUNTIF(I20:I{sc_last},\"breached\")", '0', f"of {n_days} days"),
+        (f"Rule failures ({len(results)} results)",
+         f"=COUNTIF('Rule Results'!H4:H{rr_last},\"fail\")", '0',
          "each one opened an incident"),
-        ("Rule warnings (504 results)",
-         "=COUNTIF('Rule Results'!H4:H507,\"warn\")", '0', ""),
+        (f"Rule warnings ({len(results)} results)",
+         f"=COUNTIF('Rule Results'!H4:H{rr_last},\"warn\")", '0', ""),
         ("Incidents open",
-         "=COUNTIF(Incidents!E4:E16,\"investigating\")", '0',
-         "of 13 incidents"),
+         f"=COUNTIF(Incidents!E4:E{inc_last},\"investigating\")", '0',
+         f"of {len(incidents)} incidents"),
         ("Average rule pass rate",
-         "=_xlfn.AGGREGATE(1,6,'Rule Results'!F4:F507)", '0.00',
-         "% across all 504 rule results (AVERAGE ignoring errors)"),
-        ("Gold revenue (42 days)", "=SUM(J20:J61)", MONEY2,
+         f"=_xlfn.AGGREGATE(1,6,'Rule Results'!F4:F{rr_last})", '0.00',
+         f"% across all {len(results)} rule results (AVERAGE ignoring errors)"),
+        (f"Gold revenue ({n_days} days)", f"=SUM(J20:J{sc_last})", MONEY2,
          "PKR, silver/gold revenue"),
-        ("Bronze rows received", "=SUM(B20:B61)", '#,##0',
+        ("Bronze rows received", f"=SUM(B20:B{sc_last})", '#,##0',
          "rows as received, defects included"),
-        ("Rows quarantined", "=SUM(D20:D61)", '#,##0',
+        ("Rows quarantined", f"=SUM(D20:D{sc_last})", '#,##0',
          "rejected to quarantine with a reason"),
     ]
     for i, (label, formula, fmt, note) in enumerate(kpis, start=5):
@@ -139,23 +152,23 @@ def main():
         sc.cell(row=i, column=3, value=r["silver_rows"])
         sc.cell(row=i, column=4, value=r["quarantined_rows"])
         sc.cell(row=i, column=5,
-                value=f"=SUMIFS('Rule Results'!I4:I507,"
-                      f"'Rule Results'!A4:A507,A{i})").number_format = '0.00'
+                value=f"=SUMIFS('Rule Results'!I4:I{rr_last},"
+                      f"'Rule Results'!A4:A{rr_last},A{i})").number_format = '0.00'
         for col, status in ((6, "pass"), (7, "warn"), (8, "fail")):
             sc.cell(row=i, column=col,
-                    value=f"=COUNTIFS('Rule Results'!A4:A507,A{i},"
-                          f"'Rule Results'!H4:H507,\"{status}\")")
+                    value=f"=COUNTIFS('Rule Results'!A4:A{rr_last},A{i},"
+                          f"'Rule Results'!H4:H{rr_last},\"{status}\")")
         sc.cell(row=i, column=9,
                 value=f"=IF(E{i}>=95,\"met\",IF(E{i}>=90,"
                       f"\"at risk\",\"breached\"))")
         sc.cell(row=i, column=10,
                 value=r["gold_revenue_pkr"]).number_format = MONEY2
-    sc.cell(row=62, column=1, value="TOTAL / AVERAGE").font = BOLD
+    sc.cell(row=sc_last + 1, column=1, value="TOTAL / AVERAGE").font = BOLD
     for col, letter in ((2, "B"), (3, "C"), (4, "D"), (10, "J")):
-        c = sc.cell(row=62, column=col, value=f"=SUM({letter}20:{letter}61)")
+        c = sc.cell(row=sc_last + 1, column=col, value=f"=SUM({letter}20:{letter}{sc_last})")
         c.font = BOLD
         c.number_format = MONEY2 if letter == "J" else '#,##0'
-    c = sc.cell(row=62, column=5, value="=AVERAGE(E20:E61)")
+    c = sc.cell(row=sc_last + 1, column=5, value=f"=AVERAGE(E20:E{sc_last})")
     c.font = BOLD
     c.number_format = '0.00'
     for col, w in zip("ABCDEFGHIJ",
@@ -165,7 +178,7 @@ def main():
 
     # ---------- Rule Results ----------
     rr = wb.create_sheet("Rule Results")
-    rr["A1"] = ("Rule results - 504 rows (42 days x 12 rules). Status "
+    rr["A1"] = (f"Rule results - {len(results)} rows ({n_days} days x {len(rules)} rules). Status "
                 "and weighted points are live formulas from the pass "
                 "rate and the rule thresholds.")
     rr["A1"].font = TITLE_FONT
@@ -197,7 +210,7 @@ def main():
 
     # ---------- Rule Catalogue ----------
     rc = wb.create_sheet("Rule Catalogue")
-    rc["A1"] = "DQ rule catalogue - 12 weighted rules (weights sum to 100)"
+    rc["A1"] = f"DQ rule catalogue - {len(rules)} weighted rules (weights sum to 100)"
     rc["A1"].font = TITLE_FONT
     header(rc, 3, ["Rule", "Rule name", "Dimension", "Layer", "Weight",
                    "Warn below %", "Fail below %", "Definition", "SLA",
@@ -213,13 +226,13 @@ def main():
         rc.cell(row=i, column=8, value=r["definition"])
         rc.cell(row=i, column=9, value=r["sla"])
         rc.cell(row=i, column=10,
-                value=f"=AVERAGEIF('Rule Results'!B4:B507,A{i},"
-                      f"'Rule Results'!F4:F507)").number_format = '0.00'
+                value=f"=AVERAGEIF('Rule Results'!B4:B{rr_last},A{i},"
+                      f"'Rule Results'!F4:F{rr_last})").number_format = '0.00'
         rc.cell(row=i, column=11,
-                value=f"=COUNTIFS('Rule Results'!B4:B507,A{i},"
-                      f"'Rule Results'!H4:H507,\"fail\")")
-    rc.cell(row=16, column=4, value="TOTAL").font = BOLD
-    c = rc.cell(row=16, column=5, value="=SUM(E4:E15)")
+                value=f"=COUNTIFS('Rule Results'!B4:B{rr_last},A{i},"
+                      f"'Rule Results'!H4:H{rr_last},\"fail\")")
+    rc.cell(row=rc_last + 1, column=4, value="TOTAL").font = BOLD
+    c = rc.cell(row=rc_last + 1, column=5, value=f"=SUM(E4:E{rc_last})")
     c.font = BOLD
     for col, w in zip("ABCDEFGHIJK",
                       (8, 34, 22, 9, 8, 12, 12, 58, 44, 16, 14)):
@@ -255,7 +268,7 @@ def main():
 
     # ---------- Gold Daily ----------
     gd = wb.create_sheet("Gold Daily")
-    gd["A1"] = ("Gold daily sales - 168 rows (42 days x 4 categories) "
+    gd["A1"] = (f"Gold daily sales - {len(gold)} rows ({n_days} days x {n_cats} categories) "
                 "aggregated from silver. Gross profit and margin are "
                 "live formulas.")
     gd["A1"].font = TITLE_FONT
@@ -287,12 +300,12 @@ def main():
     md["A1"].font = TITLE_FONT
     lines = [
         "Medallion design (Databricks-style, on SQLite locally - no real Databricks workspace): bronze = raw orders as received, silver = conformed usable orders, gold = daily sales aggregates. Rejected rows go to quarantine with a reason, never silently dropped.",
-        "12 weighted DQ rules (completeness, uniqueness, validity, consistency, referential integrity, freshness, volume drift, gold reconciliation); weights sum to 100. Each rule is scored daily as a pass rate %; the daily DQ score is the weighted sum.",
+        f"{len(rules)} weighted DQ rules (completeness, uniqueness, validity, consistency, referential integrity, freshness, volume drift, gold reconciliation); weights sum to 100. Each rule is scored daily as a pass rate %; the daily DQ score is the weighted sum.",
         "Rule status: pass rate >= warn threshold = pass, >= fail threshold = warn, otherwise fail. Most rules warn below 99% and fail below 95%; freshness warns below 95% / fails below 85%; volume drift warns above 25% drift / fails above 40% (score 100 at <=10% drift, -2 points per extra %).",
         "Volume baseline is the median of previous same-weekday volumes, so a busy Saturday does not false-alarm against a weekday median.",
         "SLA: daily score >= 95 met, 90-94.99 at risk, < 90 breached. A score drop of more than 3 points versus the trailing-7-day average raises a drift alert.",
         "Every failed rule opens an incident: severity critical (<75% pass), high (<90%), medium (otherwise); response SLA 4h / 8h / 24h; detected at the next-day 07:00 monitor run.",
-        "SAMPLE data: Swat Valley Traders is fictional; defects were planted on 7 days so the dips, alerts and incidents can be proven. The design, rules and scoring are real - point them at a real feed the same way.",
+        f"SAMPLE data: Swat Valley Traders is fictional; defects were planted on {sum(1 for r in card if r['rules_fail'])} days so the dips, alerts and incidents can be proven. The design, rules and scoring are real - point them at a real feed the same way.",
     ]
     for i, line in enumerate(lines, start=3):
         c = md.cell(row=i, column=1, value=f"{i - 2}. {line}")

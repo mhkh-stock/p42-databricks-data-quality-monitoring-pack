@@ -11,6 +11,7 @@ Output: outputs/dq_report_SAMPLE.pdf
 """
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -48,6 +49,15 @@ def styled(data, widths, fontsize=8):
 
 
 def main():
+    for path, step in ((ROOT / "outputs" / "dq_summary.json",
+                        "src/analysis.py"),
+                       (DB, "src/build_pipeline.py + src/analysis.py"),
+                       (ROOT / "outputs" / "dq_score_trend.png",
+                        "src/build_charts.py")):
+        if not path.is_file():
+            print(f"FAIL: missing {path} - run {step} first",
+                  file=sys.stderr)
+            raise SystemExit(1)
     s = json.loads((ROOT / "outputs" / "dq_summary.json").read_text())
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
@@ -81,7 +91,7 @@ def main():
             f"{s['period']['start']} to {s['period']['end']} "
             f"({s['period']['days']} days) &middot; bronze/silver/gold "
             f"warehouse in SQLite, Databricks-style design (no real "
-            f"Databricks workspace) &middot; 12 weighted DQ rules "
+            f"Databricks workspace) &middot; {dq['rules']} weighted DQ rules "
             f"scored daily.", body),
         Spacer(1, 3 * mm),
         Paragraph(
@@ -91,7 +101,7 @@ def main():
             f"<b>{dq['days_at_risk']}</b>, breached on "
             f"<b>{dq['days_breached']}</b>. Worst day "
             f"<b>{dq['worst_day']}</b> scored <b>{dq['worst_score']:.2f}"
-            f"</b> (partial load + missing customer IDs + duplicates). "
+            f"</b>. "
             f"{dq['rule_fails']} rule failures opened {inc['total']} "
             f"incidents ({inc['resolved']} resolved, {inc['open']} "
             f"still investigating); {len(dq['drift_alerts'])} score-drop "
@@ -109,7 +119,7 @@ def main():
                 ["Days at risk (90-94.99)", str(dq["days_at_risk"])],
                 ["Days breached (< 90)", str(dq["days_breached"])],
                 ["Rule results evaluated",
-                 f"{dq['rule_results']} (42 days x 12 rules)"],
+                 f"{dq['rule_results']} ({s['period']['days']} days x {dq['rules']} rules)"],
                 ["Rule failures / warnings",
                  f"{dq['rule_fails']} / {dq['rule_warns']}"],
                 ["Drift alerts (score drop > 3 vs trailing 7d)",
@@ -119,7 +129,7 @@ def main():
                 ["Mean time to resolve (resolved incidents)",
                  f"{inc['mttr_hours_resolved']:.1f} hours"]],
                [95 * mm, 70 * mm]),
-        Paragraph("The 7 defect days (every other day scored ~100)", h2),
+        Paragraph(f"The {sum(1 for r in s['scorecard'] if r['rules_fail'])} defect days (days with a failed rule)", h2),
     ]
     defect_days = [r for r in s["scorecard"] if r["rules_fail"]]
     data = [["Date", "Bronze", "Silver", "Quarantined", "DQ score",
@@ -136,7 +146,7 @@ def main():
               Image(str(ROOT / "outputs" / "dq_score_trend.png"),
                     width=158 * mm, height=66 * mm),
               PageBreak(),
-              Paragraph("Rule performance (42 days)", h2)]
+              Paragraph(f"Rule performance ({s['period']['days']} days)", h2)]
     data = [["Rule", "Name", "Weight", "Avg pass %", "Worst %",
              "Fails"]]
     for r in rules:
@@ -156,7 +166,7 @@ def main():
                             32 * mm, 39 * mm]),
               Spacer(1, 4 * mm),
               Paragraph(
-                  "What to do next on a real feed: keep the same 12 "
+                  f"What to do next on a real feed: keep the same {dq['rules']} "
                   "rules and thresholds for the first month, review "
                   "every incident weekly, and only then tune weights "
                   "or thresholds -- a threshold tuned before the first "
@@ -166,8 +176,9 @@ def main():
               Spacer(1, 3 * mm),
               Paragraph(
                   "SAMPLE delivery on synthetic data. Swat Valley "
-                  "Traders is fictional and defects were planted on 7 "
-                  "days so the dips, alerts and incidents can be "
+                  f"Traders is fictional and defects were planted on "
+                  f"{len(defect_days)} days so the dips, alerts and "
+                  "incidents can be "
                   "proven. The medallion design, rule catalogue, "
                   "scoring and incident workflow are the real "
                   "deliverable; they run on SQLite here and port to a "

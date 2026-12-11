@@ -8,6 +8,7 @@
 Run: python3 src/build_charts.py   (after src/analysis.py)
 """
 import json
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -23,7 +24,15 @@ NAVY, RED, AMBER, GREEN, GREY = "#1F4E79", "#C00000", "#ED7D31", \
 
 
 def main():
+    if not (OUT / "dq_summary.json").is_file():
+        print("FAIL: missing outputs/dq_summary.json - run "
+              "src/analysis.py first", file=sys.stderr)
+        raise SystemExit(1)
     s = json.loads((OUT / "dq_summary.json").read_text())
+    if not s.get("scorecard"):
+        print("FAIL: summary scorecard is empty - re-run src/analysis.py",
+              file=sys.stderr)
+        raise SystemExit(1)
     card = s["scorecard"]
     days = [date.fromisoformat(r["date"]) for r in card]
     scores = [r["dq_score"] for r in card]
@@ -47,10 +56,10 @@ def main():
         if r["rules_fail"]:
             ax.plot([date.fromisoformat(r["date"])], [r["dq_score"]],
                     "o", color=RED, ms=5)
-    ax.set_ylim(88, 101)
+    ax.set_ylim(min(88, min(scores) - 2), 101)
     ax.set_ylabel("DQ score (0-100)")
-    ax.set_title("P42 SAMPLE - daily data-quality score, Swat Valley "
-                 "Traders (42 days)\nred dots = days with a failed rule",
+    ax.set_title(f"P42 SAMPLE - daily data-quality score, Swat Valley "
+                 f"Traders ({len(card)} days)\nred dots = days with a failed rule",
                  fontsize=11)
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     fig.autofmt_xdate(rotation=30)
@@ -67,8 +76,8 @@ def main():
     colours = [RED if v["fails"] else GREEN for v in rules.values()]
     fig, ax = plt.subplots(figsize=(10, 5))
     ax.barh(labels[::-1], avgs[::-1], color=colours[::-1])
-    ax.set_xlim(90, 100.4)
-    ax.set_xlabel("Average pass rate % over 42 days (axis starts at 90)")
+    ax.set_xlim(min(90, min(avgs) - 1), 100.4)
+    ax.set_xlabel(f"Average pass rate % over {len(card)} days")
     ax.set_title("P42 SAMPLE - average pass rate by DQ rule\n"
                  "red = rule failed at least once in the window",
                  fontsize=11)
@@ -87,8 +96,7 @@ def main():
            label="Silver rows kept")
     ax.set_ylabel("Rows per day")
     ax.set_title("P42 SAMPLE - bronze received vs silver kept per day\n"
-                 "the grey cap is quarantined defects; 2026-10-06 is "
-                 "the partial load", fontsize=11)
+                 "the grey cap is quarantined defects", fontsize=11)
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     fig.autofmt_xdate(rotation=30)
     ax.legend(fontsize=8)

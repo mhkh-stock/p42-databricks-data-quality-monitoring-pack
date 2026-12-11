@@ -26,7 +26,8 @@ import csv
 import json
 import sqlite3
 import statistics
-from datetime import datetime, timedelta
+import sys
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,15 +49,23 @@ def evaluate(day_rows, ctx):
     n = len(day_rows)
     cust = [r for r in day_rows if r["customer_id"]]
     prod = [r for r in day_rows if r["product_id"]]
-    fresh = sum(1 for r in day_rows
-                if (datetime.strptime(r["loaded_at"], "%Y-%m-%d %H:%M")
-                    - datetime.strptime(r["order_ts"], "%Y-%m-%d %H:%M")
-                    ).total_seconds() <= 6 * 3600)
+    def _fresh(r):
+        try:
+            delta = (datetime.strptime(r["loaded_at"], "%Y-%m-%d %H:%M")
+                     - datetime.strptime(r["order_ts"], "%Y-%m-%d %H:%M")
+                     ).total_seconds()
+        except (ValueError, TypeError):
+            return False
+        return 0 <= delta <= 6 * 3600
+    fresh = sum(1 for r in day_rows if _fresh(r))
     drift_pct = ctx["drift_pct"]
     volume_score = max(0.0, 100.0 - max(0.0, drift_pct - 10.0) * 2.0)
     silver_rev, gold_rev = ctx["silver_rev"], ctx["gold_rev"]
-    recon = 100.0 - (abs(gold_rev - silver_rev) / silver_rev * 100.0
-                     if silver_rev else 0.0)
+    if silver_rev:
+        recon = max(0.0, 100.0 - abs(gold_rev - silver_rev)
+                    / silver_rev * 100.0)
+    else:
+        recon = 100.0 if not gold_rev else 0.0
     return {
         "DQ01": (len(cust), n, pct(len(cust), n),
                  f"{n - len(cust)} rows missing customer_id"),
@@ -67,19 +76,31 @@ def evaluate(day_rows, ctx):
                  f"{n - len({r['order_id'] for r in day_rows})} "
                  "duplicate order rows"),
         "DQ04": (sum(1 for r in day_rows
-                     if r["qty"] > 0 and r["unit_price_pkr"] > 0
+                     if r["qty"] is not None and r["qty"] > 0
+                     and r["unit_price_pkr"] is not None
+                     and r["unit_price_pkr"] > 0
+                     and r["revenue_pkr"] is not None
                      and r["revenue_pkr"] > 0
+                     and r["cost_pkr"] is not None
                      and 0 <= r["cost_pkr"] < r["revenue_pkr"]), n,
                  pct(sum(1 for r in day_rows
-                         if r["qty"] > 0 and r["unit_price_pkr"] > 0
+                         if r["qty"] is not None and r["qty"] > 0
+                         and r["unit_price_pkr"] is not None
+                         and r["unit_price_pkr"] > 0
+                         and r["revenue_pkr"] is not None
                          and r["revenue_pkr"] > 0
+                         and r["cost_pkr"] is not None
                          and 0 <= r["cost_pkr"] < r["revenue_pkr"]), n),
                  "rows with possible qty/price/revenue/cost"),
         "DQ05": (sum(1 for r in day_rows
-                     if abs(r["revenue_pkr"]
+                     if r["revenue_pkr"] is not None and r["qty"] is not None
+                            and r["unit_price_pkr"] is not None
+                            and abs(r["revenue_pkr"]
                             - r["qty"] * r["unit_price_pkr"]) <= 1.0), n,
                  pct(sum(1 for r in day_rows
-                         if abs(r["revenue_pkr"]
+                         if r["revenue_pkr"] is not None and r["qty"] is not None
+                                and r["unit_price_pkr"] is not None
+                                and abs(r["revenue_pkr"]
                                 - r["qty"] * r["unit_price_pkr"]) <= 1.0), n),
                  "rows where revenue = qty x unit_price (PKR 1 tol.)"),
         "DQ06": (sum(1 for r in cust
@@ -93,11 +114,11 @@ def evaluate(day_rows, ctx):
                          if r["product_id"] in ctx["prod_ids"]), len(prod)),
                  "product_ids found in dim_product"),
         "DQ08": (sum(1 for r in day_rows
-                     if r["channel"] in ALLOWED_CHANNELS
-                     and r["payment_method"] in ALLOWED_PAYMENTS), n,
+                     if (r["channel"] or "").lower() in {c.lower() for c in ALLOWED_CHANNELS}
+                     and (r["payment_method"] or "").lower() in {c.lower() for c in ALLOWED_PAYMENTS}), n,
                  pct(sum(1 for r in day_rows
-                         if r["channel"] in ALLOWED_CHANNELS
-                         and r["payment_method"] in ALLOWED_PAYMENTS), n),
+                         if (r["channel"] or "").lower() in {c.lower() for c in ALLOWED_CHANNELS}
+                         and (r["payment_method"] or "").lower() in {c.lower() for c in ALLOWED_PAYMENTS}), n),
                  "rows with allowed channel and payment codes"),
         "DQ09": (sum(1 for r in day_rows
                      if r["order_ts"][:10] == r["business_date"]), n,
@@ -125,6 +146,10 @@ def severity(pass_rate):
 
 
 def main():
+    if not DB.is_file():
+        print(f"FAIL: missing {DB} - run src/build_pipeline.py first",
+              file=sys.stderr)
+        raise SystemExit(1)
     OUT.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
@@ -132,7 +157,17 @@ def main():
         "SELECT * FROM dim_dq_rule ORDER BY rule_id")]
     bronze = [dict(r) for r in con.execute(
         "SELECT * FROM bronze_orders ORDER BY business_date, order_id")]
-    days = sorted({r["business_date"] for r in bronze})
+    if not bronze:
+        print("FAIL: bronze_orders is empty - re-run "
+              "src/build_pipeline.py on a non-empty feed",
+              file=sys.stderr)
+        raise SystemExit(1)
+    # Calendar-complete: a day with no feed at all still gets a
+    # scorecard row (score 0, SLA breached) instead of vanishing.
+    first = date.fromisoformat(min(r["business_date"] for r in bronze))
+    last = date.fromisoformat(max(r["business_date"] for r in bronze))
+    days = [(first + timedelta(days=i)).isoformat()
+            for i in range((last - first).days + 1)]
     by_day = {d: [r for r in bronze if r["business_date"] == d]
               for d in days}
     ctx_base = {
@@ -174,6 +209,10 @@ def main():
                "silver_rev": silver_rev.get(day, 0.0),
                "gold_rev": gold_rev.get(day, 0.0)}
         ev = evaluate(by_day[day], ctx)
+        if not by_day[day]:
+            # No feed received: every rule fails at 0% for the day.
+            ev = {rid: (0, 0, 0.0, "no bronze rows received this day")
+                  for rid in ev}
         score, counts = 0.0, {"pass": 0, "warn": 0, "fail": 0}
         for rule in rules:
             num, den, rate, detail = ev[rule["rule_id"]]
@@ -229,8 +268,10 @@ def main():
 
     # ---- headline summary (every number computed, none typed) ----
     gold = con.execute(
-        "SELECT SUM(orders), SUM(units), ROUND(SUM(revenue_pkr),2), "
-        "ROUND(SUM(cost_pkr),2), ROUND(SUM(gross_profit_pkr),2) "
+        "SELECT COALESCE(SUM(orders),0), COALESCE(SUM(units),0), "
+        "COALESCE(ROUND(SUM(revenue_pkr),2),0), "
+        "COALESCE(ROUND(SUM(cost_pkr),2),0), "
+        "COALESCE(ROUND(SUM(gross_profit_pkr),2),0) "
         "FROM gold_daily_kpi").fetchone()
     worst = min(scorecard, key=lambda r: r[4])
     best = max(scorecard, key=lambda r: r[4])
@@ -262,7 +303,8 @@ def main():
         "gold": {"orders": gold[0], "units": gold[1],
                  "revenue_pkr": gold[2], "cost_pkr": gold[3],
                  "gross_profit_pkr": gold[4],
-                 "margin_pct": round(100.0 * gold[4] / gold[2], 2)},
+                 "margin_pct": round(100.0 * gold[4] / gold[2], 2)
+                 if gold[2] else 0.0},
         "dq": {
             "rules": len(rules), "rule_results": len(results),
             "avg_score": round(sum(scores) / len(scores), 2),
@@ -292,10 +334,12 @@ def main():
                       for r in scorecard],
     }
     for metric, value, note in [
-            ("avg_dq_score", summary["dq"]["avg_score"], "42-day mean"),
+            ("avg_dq_score", summary["dq"]["avg_score"],
+             f"{len(days)}-day mean"),
             ("worst_dq_score", worst[4], f"on {worst[0]}"),
             ("incidents_total", len(incidents), "one per failed rule"),
-            ("gold_revenue_pkr", gold[2], "silver/gold revenue, 42 days")]:
+            ("gold_revenue_pkr", gold[2],
+             f"silver/gold revenue, {len(days)} days")]:
         con.execute("INSERT INTO mart_dq_summary VALUES (?,?,?)",
                     (metric, value, note))
     con.commit()

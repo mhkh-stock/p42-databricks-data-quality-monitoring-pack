@@ -110,7 +110,8 @@ sample are simulated to prove the workflow and MTTR maths.
 | `src/recalc.py` | Recalculates the workbook in LibreOffice (headless) |
 | `src/build_report.py` | Builds the 2-page report PDF |
 | `src/build_method.py` | Renders docs/method.md as a PDF |
-| `src/checks.py` | Verification suite — 290 checks, all passing (incl. LibreOffice recalc) |
+| `src/checks.py` | Verification suite — 298 checks, all passing (incl. LibreOffice recalc) |
+| `src/run_all.py` | One-command rebuild + checks (`--client` skips SAMPLE generation) |
 | `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4`, `numpy==1.26.4` (Python 3.12) |
 
 ## How it fits together
@@ -129,18 +130,18 @@ Bronze feed (6,365 rows) ──▶ bronze_orders ──▶ silver_orders (6,130)
                      src/build_workbook.py ──▶ dq_workbook_SAMPLE.xlsx
                      src/build_report.py   ──▶ dq_report_SAMPLE.pdf
                      src/build_charts.py   ──▶ 3 charts
-                        ▲ src/checks.py verifies all of it (290 checks)
+                        ▲ src/checks.py verifies all of it (298 checks)
 ```
 
 ## Headline numbers (SAMPLE — Swat Valley Traders, 42 days)
 
-- **Average DQ score 98.97; worst day 2026-10-06 at 91.73** (partial
+- **Average DQ score 98.95; worst day 2026-10-06 at 91.73** (partial
   load + 20 missing customer IDs + 30 duplicate rows). 28 days
   scored a perfect 100.00.
 - **SLA: met on 38 days, at risk on 4, breached on 0.** The 4
   at-risk days are exactly the heavy defect days (2026-09-15,
   2026-09-22, 2026-10-03, 2026-10-06).
-- **504 rule results: 13 failures, 1 warning.** Every failure opened
+- **504 rule results: 13 failures, 2 warnings.** Every failure opened
   an incident — **13 incidents, 11 resolved, 2 still investigating**
   (both from 2026-10-09, the newest defect day). Severity: 7
   critical, 5 high, 1 medium; mean time to resolve 5.64 hours, all
@@ -167,7 +168,7 @@ Bronze feed (6,365 rows) ──▶ bronze_orders ──▶ silver_orders (6,130)
 | 2026-09-29 | 35 orphan customer + 35 orphan product IDs | 147 → 77 | 95.71 | DQ06, DQ07 |
 | 2026-10-03 | Whole day loaded 30 hours late | 174 → 174 | 92.00 | DQ10 |
 | 2026-10-06 | Partial load + 20 missing IDs + 30 duplicates | 101 → 71 | **91.73** | DQ01, DQ03 (DQ11 warn) |
-| 2026-10-09 | 30 invalid channels + 30 invalid payments + 20 wrong-partition rows | 146 → 126 | 96.71 | DQ08, DQ09 |
+| 2026-10-09 | 30 invalid channels + 30 invalid payments + 20 wrong-partition rows | 146 → 126 | 95.62 | DQ08, DQ09 (DQ10 warn) |
 
 Every planted defect was caught by its rule the next morning, and
 no clean day failed a rule. That separation — dips only where the
@@ -187,7 +188,15 @@ score matches the recompute, with zero error values, including the
 
 ## Reproduce it (2 minutes)
 
-First time only: `pip install -r requirements.txt`
+First time only: `pip install -r requirements.txt`, then one command
+rebuilds everything and runs all 298 checks:
+
+```bash
+python3 src/run_all.py          # SAMPLE rebuild + checks
+python3 src/run_all.py --client # your feed in data/raw/, same pipeline
+```
+
+The individual steps it runs, for reference:
 
 ```bash
 python3 src/generate_data.py   # SAMPLE data -> data/raw/
@@ -198,11 +207,12 @@ python3 src/build_workbook.py  # outputs/dq_workbook_SAMPLE.xlsx
 python3 src/recalc.py          # LibreOffice recalc -> outputs/.recalc/
 python3 src/build_report.py    # outputs/dq_report_SAMPLE.pdf (2 pages)
 python3 src/build_method.py    # docs/method.pdf
-python3 src/checks.py          # 290 checks — expect all passing
+python3 src/checks.py          # 298 checks — expect all passing
 ```
 
 On a real client feed, replace the three CSVs in `data/raw/` with
 the real bronze feed and dimensions (same columns), keep the 12
-rules and thresholds unchanged for the first month, and re-run steps
-2–9 daily. The `.db` file is never committed; it rebuilds from the
+rules and thresholds unchanged for the first month, and re-run
+`python3 src/run_all.py --client` daily. A day with no feed at all still
+gets a scorecard row (score 0, SLA breached) — it never vanishes. The `.db` file is never committed; it rebuilds from the
 scripts.

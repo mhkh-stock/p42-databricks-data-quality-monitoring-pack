@@ -20,6 +20,8 @@ Output: data/processed/dq_warehouse.db
 """
 import csv
 import sqlite3
+import sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,21 +80,75 @@ RULES = [
 ]
 
 
+COLS = {
+    "dim_customer_SAMPLE.csv": ["customer_id", "segment", "city"],
+    "dim_product_SAMPLE.csv": ["product_id", "product_name", "category",
+                               "base_price_pkr"],
+    "bronze_orders_SAMPLE.csv": ["business_date", "order_id", "order_ts",
+        "customer_id", "product_id", "category", "channel",
+        "payment_method", "qty", "unit_price_pkr", "revenue_pkr",
+        "cost_pkr", "loaded_at", "source_system"],
+}
+
+
+def fail(msg):
+    print(f"FAIL: {msg}", file=sys.stderr)
+    raise SystemExit(1)
+
+
 def read_csv(name):
-    with open(RAW / name, newline="") as f:
-        return list(csv.DictReader(f))
+    path = RAW / name
+    if not path.is_file():
+        fail(f"missing input {path} - restore it or run "
+             "src/generate_data.py for the SAMPLE files; existing "
+             "database left untouched")
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames is None:
+            fail(f"{name} is empty (no header); database left untouched")
+        got = [c.strip() for c in reader.fieldnames]
+        if got != COLS[name]:
+            fail(f"{name} columns {got} do not match expected "
+                 f"{COLS[name]}; database left untouched")
+        rows = [{k.strip(): (v.strip() if isinstance(v, str) else v)
+                 for k, v in r.items() if k is not None} for r in reader]
+    if not rows:
+        fail(f"{name} has a header but no data rows; database untouched")
+    return rows
+
+
+def parse_ts(text):
+    try:
+        return datetime.strptime(text, "%Y-%m-%d %H:%M")
+    except (ValueError, TypeError):
+        return None
 
 
 def main():
+    # Validate everything BEFORE touching the existing database.
+    if not SCHEMA.is_file():
+        fail(f"missing {SCHEMA}; database left untouched")
+    customers = read_csv("dim_customer_SAMPLE.csv")
+    products = read_csv("dim_product_SAMPLE.csv")
+    bronze = read_csv("bronze_orders_SAMPLE.csv")
+    for name, rows, key in (("dim_customer", customers, "customer_id"),
+                            ("dim_product", products, "product_id")):
+        ids = [r[key] for r in rows]
+        if not all(ids) or len(set(ids)) != len(ids):
+            fail(f"{name}: {key} values must be non-blank and unique; "
+                 "database left untouched")
+    for i, r in enumerate(products, start=2):
+        try:
+            float(r["base_price_pkr"])
+        except ValueError:
+            fail(f"dim_product_SAMPLE.csv line {i}: unparseable "
+                 "base_price_pkr; database left untouched")
     DB.parent.mkdir(parents=True, exist_ok=True)
     if DB.exists():
         DB.unlink()
     con = sqlite3.connect(DB)
     con.executescript(SCHEMA.read_text())
     cur = con.cursor()
-
-    customers = read_csv("dim_customer_SAMPLE.csv")
-    products = read_csv("dim_product_SAMPLE.csv")
     cur.executemany("INSERT INTO dim_customer VALUES (?,?,?)",
                     [(r["customer_id"], r["segment"], r["city"])
                      for r in customers])
@@ -102,22 +158,38 @@ def main():
     cust_ids = {r["customer_id"] for r in customers}
     prod_ids = {r["product_id"] for r in products}
 
-    bronze = read_csv("bronze_orders_SAMPLE.csv")
+    # Bronze keeps every row; unparseable amounts land as NULL there
+    # and are quarantined below with a reason, never a crash.
+    for r in bronze:
+        try:
+            r["_qty"] = int(r["qty"])
+            r["_price"] = float(r["unit_price_pkr"])
+            r["_rev"] = float(r["revenue_pkr"])
+            r["_cost"] = float(r["cost_pkr"])
+        except ValueError:
+            r["_qty"] = r["_price"] = r["_rev"] = r["_cost"] = None
     cur.executemany(
         "INSERT INTO bronze_orders VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         [(r["business_date"], r["order_id"], r["order_ts"],
           r["customer_id"] or None, r["product_id"] or None, r["category"],
-          r["channel"], r["payment_method"], int(r["qty"]),
-          float(r["unit_price_pkr"]), float(r["revenue_pkr"]),
-          float(r["cost_pkr"]), r["loaded_at"], r["source_system"])
-         for r in bronze])
+          r["channel"], r["payment_method"], r["_qty"],
+          r["_price"], r["_rev"], r["_cost"], r["loaded_at"],
+          r["source_system"]) for r in bronze])
 
     # Silver: conform, quarantine with a reason, never silently drop.
+    prod_category = {r["product_id"]: r["category"] for r in products}
     seen, silver, quarantine = set(), [], []
     for r in bronze:
-        qty, price = int(r["qty"]), float(r["unit_price_pkr"])
-        rev, cost = float(r["revenue_pkr"]), float(r["cost_pkr"])
-        if r["order_id"] in seen:
+        qty, price, rev, cost = r["_qty"], r["_price"], r["_rev"], r["_cost"]
+        if not r["order_id"]:
+            reason = "missing order_id"
+        elif qty is None:
+            reason = "unparseable amounts (qty/price/revenue/cost)"
+        elif (parse_ts(r["order_ts"]) is None
+              or parse_ts(r["loaded_at"]) is None
+              or len(r["business_date"]) != 10):
+            reason = "unparseable order/loaded timestamp or business_date"
+        elif r["order_id"] in seen:
             reason = "duplicate order_id (second copy dropped)"
         elif qty <= 0 or price <= 0 or rev <= 0 or cost < 0 or cost >= rev:
             reason = "impossible amounts (qty/price/revenue/cost)"
@@ -135,12 +207,16 @@ def main():
         if reason:
             quarantine.append((r["business_date"], r["order_id"], reason))
             continue
+        channel = next((c for c in ALLOWED_CHANNELS
+                        if c.lower() == r["channel"].lower()), "Unknown")
+        payment = next((c for c in ALLOWED_PAYMENTS
+                        if c.lower() == r["payment_method"].lower()),
+                       "Unknown")
         silver.append((
             r["business_date"], r["order_id"], r["order_ts"],
-            r["customer_id"] or None, r["product_id"], r["category"],
-            r["channel"] if r["channel"] in ALLOWED_CHANNELS else "Unknown",
-            r["payment_method"] if r["payment_method"] in ALLOWED_PAYMENTS
-            else "Unknown",
+            r["customer_id"] or None, r["product_id"],
+            prod_category.get(r["product_id"], r["category"]),
+            channel, payment,
             qty, price, rev, cost, r["loaded_at"]))
     cur.executemany("INSERT INTO silver_orders VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     silver)
