@@ -110,8 +110,8 @@ sample are simulated to prove the workflow and MTTR maths.
 | `src/recalc.py` | Recalculates the workbook in LibreOffice (headless) |
 | `src/build_report.py` | Builds the 2-page report PDF |
 | `src/build_method.py` | Renders docs/method.md as a PDF |
-| `src/checks.py` | Verification suite — 289 checks, all passing (incl. LibreOffice recalc) |
-| `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.6.3`, `numpy==1.26.4` (Python 3.12) |
+| `src/checks.py` | Verification suite — 290 checks, all passing (incl. LibreOffice recalc) |
+| `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4`, `numpy==1.26.4` (Python 3.12) |
 
 ## How it fits together
 
@@ -129,7 +129,7 @@ Bronze feed (6,365 rows) ──▶ bronze_orders ──▶ silver_orders (6,130)
                      src/build_workbook.py ──▶ dq_workbook_SAMPLE.xlsx
                      src/build_report.py   ──▶ dq_report_SAMPLE.pdf
                      src/build_charts.py   ──▶ 3 charts
-                        ▲ src/checks.py verifies all of it (289 checks)
+                        ▲ src/checks.py verifies all of it (290 checks)
 ```
 
 ## Headline numbers (SAMPLE — Swat Valley Traders, 42 days)
@@ -198,7 +198,7 @@ python3 src/build_workbook.py  # outputs/dq_workbook_SAMPLE.xlsx
 python3 src/recalc.py          # LibreOffice recalc -> outputs/.recalc/
 python3 src/build_report.py    # outputs/dq_report_SAMPLE.pdf (2 pages)
 python3 src/build_method.py    # docs/method.pdf
-python3 src/checks.py          # 289 checks — expect all passing
+python3 src/checks.py          # 290 checks — expect all passing
 ```
 
 On a real client feed, replace the three CSVs in `data/raw/` with

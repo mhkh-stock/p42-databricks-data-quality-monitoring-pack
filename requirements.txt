@@ -1,7 +1,7 @@
 # Pinned to the exact versions that built this delivery (verified Dec 2026).
 openpyxl==3.1.2
 reportlab==5.0.1
-matplotlib==3.6.3
+matplotlib==3.8.4  # 3.6.3 has no Python 3.12 wheel (fresh clone cannot build); 3.8.4 is the oldest 3.12-compatible pin
 numpy==1.26.4
 # Python 3.12. The pipeline, DQ monitor and checks are SQL + stdlib;
 # openpyxl is used only by the workbook build and its checks,

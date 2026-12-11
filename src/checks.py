@@ -183,6 +183,13 @@ def main():
         check(f"A file exists {rel}", p.exists() and p.stat().st_size > 0)
     check("A recalc copy exists (run src/recalc.py first)",
           RECALC.exists())
+    _req = (ROOT / "requirements.txt").read_text()
+    _readme = (ROOT / "README.md").read_text()
+    check("A requirements pin matplotlib==3.8.4 (3.6.3 has no "
+          "Python 3.12 wheel) and README agrees",
+          "matplotlib==3.8.4" in _req and "matplotlib==3.8.4" in _readme
+          and "matplotlib==3.6.3" not in _req
+          and "matplotlib==3.6.3" not in _readme)
 
     # ---- B. raw data + planted defects ----
     check("B 42 days", len(days) == 42, str(len(days)))
